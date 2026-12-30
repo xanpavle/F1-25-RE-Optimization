@@ -4,7 +4,7 @@ A runtime renderer optimisation for **F1 25** (EGO engine, Codemasters / EA), bu
 by reverse-engineering the shipped executable. It makes the renderer do **less work
 for the same look** — no `F1_25.exe` bytes are patched on disk.
 
-**v0.4.0** · [FAQ](docs/faq.md) · [Troubleshooting](docs/troubleshooting.md) · [Engineering notes](docs/engineering.md) · [Changelog](CHANGELOG.md)
+**v0.4.1** · [FAQ](docs/faq.md) · [Troubleshooting](docs/troubleshooting.md) · [Engineering notes](docs/engineering.md) · [Changelog](CHANGELOG.md)
 
 Built and tested on a single machine, offline, single-player.
 
@@ -68,6 +68,19 @@ raster/RT delta adds the rest. Numbers are from a single machine and will vary.
 > with `benchmark\Benchmark_*.xml` on your own machine.
 
 ---
+
+## What changed in v0.4.1
+
+- **Weak CPUs get their full cuts.** On an older or 4-thread CPU, crowd distance
+  1000, 1 night shadow source, no night character shadows and shorter ground
+  cover now reach the engine on every preset. Before, the engine took its own
+  preset's values for these.
+- **Your own settings come back complete.** When crash safe mode or a preset
+  change restores your settings, whole groups are restored. Before, values the
+  game itself had lowered along with the mod's (SSR quality, bloom, particles)
+  stayed low.
+- **A normal quit is no longer called unclean.** The game ends itself in a way no
+  mod can see, so the log now only says whether the last launch passed 90 s.
 
 ## What changed in v0.4.0
 
@@ -704,4 +717,4 @@ f125_tune.ini        profile switch + upscaler + engine overrides + `[enforce]`
 MIT — see [LICENSE](LICENSE). Provided "as is", without warranty; see the disclaimer
 above.
 
-Version **0.4.0** - changes in [CHANGELOG.md](CHANGELOG.md).
+Version **0.4.1** - changes in [CHANGELOG.md](CHANGELOG.md).

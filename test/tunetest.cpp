@@ -150,6 +150,24 @@ int main(void) {
                                 tune::testing::SafeLastLaunch(tune::testing::SafeConfirm(w)) != nullptr);
     T("pending -> early crash line", tune::testing::SafeLastLaunch(w) != nullptr);
 
+    // 0.4.1: the weak-CPU cuts reach the engine on every preset, and never raise a value.
+    int weak = 1;
+    for (int p = 0; p < 3; ++p) {
+        int v = 0, off = 0;
+        float f = 0;
+        tune::testing::SetTuning((profile::Preset)p, true);
+        weak &= tune::LookupEnforce("billboardDistance", &v, &off) && v == 1000 && !off;
+        weak &= tune::LookupEnforce("nightShadowSourceCount", &v, &off) && v == 1;
+        weak &= tune::LookupEnforce("nightShadowCharacterCast", &v, &off) && v == 0;
+        weak &= tune::LookupEnforceFloat("groundCover.drawDistance", &f, &off) && f <= 60.0f && f > 0;
+        tune::testing::SetTuning((profile::Preset)p, false);
+        weak &= !(tune::LookupEnforce("billboardDistance", &v, &off) && v < 1000);
+    }
+    tune::testing::SetTuning(profile::Preset::Quality, false);
+    int q = 0, qoff = 0;
+    weak &= tune::LookupEnforce("billboardDistance", &q, &qoff) && q == 4000;
+    T("weak CPU cuts enforced", weak);
+
     const int all = ok && map && g032;
     printf(all ? "PASS\n" : "FAIL\n");
     return all ? 0 : 1;

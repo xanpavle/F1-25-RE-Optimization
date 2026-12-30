@@ -371,7 +371,8 @@ BOOL WINAPI DllMain(HMODULE hMod, DWORD reason, LPVOID) {
         tune::Init();
         Startup();
     } else if (reason == DLL_PROCESS_DETACH) {
-        // ExitProcess (a normal quit) runs this; a crash does not.
+        // Only an ExitProcess gets here. The game quits with TerminateProcess, which runs
+        // nothing, so a missing "clean" state does not mean a crash.
         tune::ConfirmLaunch(nullptr);
         tune::MarkCleanExit();
     }

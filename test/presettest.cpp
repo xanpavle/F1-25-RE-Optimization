@@ -112,8 +112,33 @@ int main(int argc, char** argv) {
     profile::RestoreOwned(raised, g_in, restored, sizeof(restored));
     strcpy(g_out, restored);
     fails += Expect("restore", "worldShadowMapSize=\"4096\"", true);
+    {
+        // 0.4.1: what the engine changed in a group the mod tunes comes back too.
+        static char snapped[1 << 16];
+        strcpy(snapped, once);
+        char* p = strstr(snapped, "bloom=\"true\"");
+        printf("  [%s] sample has bloom on\n", p ? "ok  " : "FAIL");
+        fails += p ? 0 : 1;
+        if (p) memcpy(p, "bloom=\"fals\"", 12);
+        profile::RestoreOwned(snapped, g_in, restored, sizeof(restored));
+        const bool back = strstr(restored, "bloom=\"true\"") != nullptr;
+        printf("  [%s] restore: whole group\n", back ? "ok  " : "FAIL");
+        fails += back ? 0 : 1;
+    }
     fails += Expect("restore", "volumetricFogMapWidth=\"1920\"", true);
     fails += Expect("restore", "width=\"1920\"", true);  // not the mod's: stays
+
+    // 0.4.1: restoring after an upscaler change in the menu never leaves two switched on.
+    {
+        static char tuned[1 << 16];
+        profile::Transform(g_in, tuned, sizeof(tuned), profile::Upscaler::Xess, profile::Preset::Balanced);
+        profile::RestoreOwned(tuned, g_in, restored, sizeof(restored));
+        const bool same = profile::FileUpscaler(restored) == profile::FileUpscaler(g_in);
+        int on = !!strstr(restored, " taa=\"true\"") + !!strstr(restored, " dlss=\"true\"") +
+                 !!strstr(restored, " xess=\"true\"") + !!strstr(restored, " fsr3=\"1\"");
+        printf("  [%s] restore: one upscaler\n", same && on <= 1 ? "ok  " : "FAIL");
+        fails += same && on <= 1 ? 0 : 1;
+    }
 
     // Potato never costs more than Balanced.
     profile::Entry bal[128], pot[128];

@@ -439,6 +439,24 @@ size_t Transform(const char* in, char* out, size_t cap, Upscaler up, Preset pres
     return Transform(in, out, cap, o);
 }
 
+namespace {
+// The first line of `xml` whose element is `tag`; false when there is none or it is too long.
+bool FindLine(const char* xml, const char* tag, char* line, size_t cap) {
+    for (const char* p = xml; *p;) {
+        const char* nl = strchr(p, '\n');
+        const size_t len = nl ? (size_t)(nl - p) + 1 : strlen(p);
+        if (len < cap) {
+            memcpy(line, p, len);
+            line[len] = 0;
+            char t[64];
+            if (ElemTag(line, t, sizeof(t)) > 0 && strcmp(t, tag) == 0) return true;
+        }
+        p += len;
+    }
+    return false;
+}
+}
+
 size_t RestoreOwned(const char* cur, const char* untuned, char* out, size_t cap) {
     // The upscaler backend selectors are the mod's too.
     static const Ov kAa[] = {{"antialiasing", "taa", ""},  {"antialiasing", "cas", ""},
@@ -457,13 +475,13 @@ size_t RestoreOwned(const char* cur, const char* untuned, char* out, size_t cap)
         line[copy] = 0;
         char tag[64];
         if (ElemTag(line, tag, sizeof(tag)) > 0) {
-            for (int t = 0; t < 4; ++t)
-                for (int i = 0; i < counts[t]; ++i) {
-                    if (strcmp(tables[t][i].tag, tag)) continue;
-                    char v[64];
-                    if (ReadAttr(untuned, tag, tables[t][i].attr, v, sizeof(v)))
-                        ReplaceAttr(line, sizeof(line), tables[t][i].attr, v);
-                }
+            // The whole element (0.4.1): the engine replaces a group that matches none of its
+            // preset levels, so attributes the mod never wrote were changed with it.
+            bool owned = false;
+            for (int t = 0; t < 4 && !owned; ++t)
+                for (int i = 0; i < counts[t] && !owned; ++i) owned = strcmp(tables[t][i].tag, tag) == 0;
+            char own[4096];
+            if (owned && FindLine(untuned, tag, own, sizeof(own))) strcpy(line, own);
         }
         size_t llen = strlen(line);
         if (w + llen + 1 > cap) return 0;

@@ -85,6 +85,7 @@ void SetUnknownBuild(bool unknown);
 
 // Test seam: the GPU -> backend mapping without touching the ini or the OS.
 namespace testing {
+void SetTuning(profile::Preset p, bool weakCpu);
 profile::Upscaler ChooseUpscaler(const gpu::Info& g, const char* mode);
 
 // Crash safe mode steps (pure). kind: 0 ok, 1 pending, 2 safe.

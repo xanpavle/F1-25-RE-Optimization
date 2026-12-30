@@ -5,6 +5,33 @@ All notable changes to this project are documented here.
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versioning: [Semantic Versioning](https://semver.org/).
 
+## [0.4.1] - 2026-12-30
+
+### Fixed
+
+- **The weak-CPU cuts reach the engine on every preset.** Crowd
+  `billboardDistance` 1000, `nightShadowSourceCount` 1, no night character
+  shadows and ground cover `drawDistance` 60 were only written to the settings
+  file, where the engine replaces them with its preset's values. They are now
+  part of the in-engine enforcement, in Cheaper and Target mode. An `[enforce]`
+  line in `f125_tune.ini` still wins.
+- **The log no longer calls a normal quit unclean.** The game quits with
+  `TerminateProcess`, which no mod can see, so every normal quit after 90 s was
+  logged as "did not quit cleanly".
+
+- **Restoring your own settings restores all of them.** The engine only accepts
+  whole preset levels per settings group and replaces the rest of a group when
+  one value in it is lowered (SSR quality, texture streaming size, bloom,
+  particles, car reflections). Crash safe mode and a preset change put back only
+  the values the mod had written; now the whole group comes back from
+  `.untuned`.
+
+### Changed
+
+- Version `0.4.1` in the DLL, installer output and docs. The other 0.4.1 changes
+  (working together with CPU Optimization, crash safe mode on EA app copies,
+  keeping your settings file as you set it) are in the Swofty Launcher addon.
+
 ## [0.4.0] - 2026-11-17
 
 ### Fixed

@@ -111,6 +111,28 @@ const PresetEnf* FindPresetEnf(const char* name) {
     }
     return nullptr;
 }
+
+// 0.4.1: the weak-CPU cuts of profile.cpp for what the engine takes from its own preset
+// instead of the settings file. They are at or below every preset's value.
+const PresetEnf kWeakCpuEnf[] = {
+    {"billboardDistance", 1000},
+    {"nightShadowSourceCount", 1},
+    {"nightShadowCharacterCast", 0},
+    {"groundCover.drawDistance", 60.0f},
+};
+
+// The value for this preset and CPU; false when the built-in table's value applies.
+bool TunedEnf(const char* name, float* value) {
+    const PresetEnf* pe = FindPresetEnf(name);
+    if (pe) *value = pe->value;
+    if (g_weak_cpu)
+        for (const PresetEnf& c : kWeakCpuEnf)
+            if (strcmp(c.name, name) == 0 && (!pe || c.value < pe->value)) {
+                *value = c.value;
+                return true;
+            }
+    return pe != nullptr;
+}
 bool      g_status_popup    = true;
 
 HMODULE   g_self = nullptr;
@@ -748,8 +770,9 @@ bool LookupEnforce(const char* name, int* value, int* disable) {
             return true;
         }
     }
-    if (const PresetEnf* pe = FindPresetEnf(name)) {
-        if (value) *value = (int)pe->value;
+    float tuned = 0;
+    if (TunedEnf(name, &tuned)) {
+        if (value) *value = (int)tuned;
         if (disable) *disable = 0;
         return true;
     }
@@ -770,8 +793,9 @@ bool LookupEnforceFloat(const char* name, float* value, int* disable) {
         if (disable) *disable = g_enfov[i].disable;
         return true;
     }
-    if (const PresetEnf* pe = FindPresetEnf(name)) {
-        if (value) *value = pe->value;
+    float tuned = 0;
+    if (TunedEnf(name, &tuned)) {
+        if (value) *value = tuned;
         if (disable) *disable = 0;
         return true;
     }
@@ -1236,6 +1260,11 @@ void ConfirmLaunch(const char* how) {
 }
 
 namespace testing {
+void SetTuning(profile::Preset p, bool weakCpu) {
+    g_preset = p;
+    g_weak_cpu = weakCpu;
+}
+
 profile::Upscaler ChooseUpscaler(const gpu::Info& g, const char* mode) {
     return ChooseUpscalerFor(g, mode);
 }
@@ -1247,10 +1276,10 @@ bool SafeStart(const SafeState& prev, SafeState* write, const char** why) {
         const int hold = fails >= 2 ? 3 : 1;
         *write = {2, fails, hold - 1, 0};
         *why = fails >= 2
-                   ? "the last two launches with the mod on never reached a stable menu; running "
+                   ? "the last two launches with the mod on ended in their first 90 s; running "
                      "stock for 3 launches, then the mod is tried again"
-                   : "the last launch with the mod on never reached a stable menu (crash or forced "
-                     "quit); this launch runs stock, the next one uses the mod again";
+                   : "the last launch with the mod on ended in its first 90 s (a crash, or the game was "
+                     "closed early); this launch runs stock, the next one uses the mod again";
         return true;
     }
     if (prev.kind == 2) {
@@ -1276,12 +1305,11 @@ SafeState SafeConfirm(const SafeState& cur) {
 
 const char* SafeLastLaunch(const SafeState& prev) {
     if (prev.kind == 1)
-        return "the last launch never got past 90 s (crash or forced quit early on)";
+        return "the last launch never got past 90 s (a crash, or the game was closed early)";
     if (prev.kind == 2) return "the last launch ran stock (crash safe mode) and did not finish cleanly";
     if (prev.end == 2) return "the last launch quit cleanly";
     if (prev.end == 1)
-        return "the last launch passed the 90 s check but did not quit cleanly (a crash after 90 s or a "
-               "forced quit); crash safe mode only acts on crashes in the first 90 s";
+        return "the last launch passed the 90 s check; crash safe mode only acts on launches that end before it";
     return nullptr;
 }
 
